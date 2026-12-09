@@ -1,0 +1,10 @@
+{
+  "description": "Search and book bus tickets, manage reservations, and oversee buses, schedules, bookings, and complaints in one platform for travellers, operators, and admins.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
