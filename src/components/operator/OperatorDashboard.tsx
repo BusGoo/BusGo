@@ -1,13 +1,23 @@
+import { useEffect, useState } from "react";
 import { ArrowRight, Bus, CalendarDays, Download, Ticket, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { busgoApi, type BookingResponse, type OperatorDashboardResponse } from "../../api/busgoApi";
 import { Badge, Button, Chart, DataTable, SelectField, StatCard } from "../shared";
 
 export function OperatorDashboard() {
+  const [dash, setDash] = useState<OperatorDashboardResponse | null>(null);
+  const [recentBookings, setRecentBookings] = useState<BookingResponse[]>([]);
+
+  useEffect(() => {
+    busgoApi.operatorDashboard().then(setDash).catch(() => {});
+    busgoApi.operatorBookings().then((b) => setRecentBookings(b.slice(0, 5))).catch(() => {});
+  }, []);
+
   const stats: [string, string, string, LucideIcon][] = [
-    ["Total buses", "18", "2 this month", Bus],
-    ["Upcoming trips", "42", "Next 7 days", CalendarDays],
-    ["Total bookings", "1,284", "+12.4%", Ticket],
-    ["Revenue", "₹8.42L", "+8.7%", TrendingUp],
+    ["Total buses", String(dash?.totalBuses ?? 0), "Registered fleet", Bus],
+    ["Active schedules", String(dash?.totalSchedules ?? 0), `${dash?.totalRoutes ?? 0} routes`, CalendarDays],
+    ["Total bookings", String(dash?.totalBookings ?? 0), "All time", Ticket],
+    ["Revenue", `₹${Number(dash?.totalRevenue ?? 0).toLocaleString()}`, "Confirmed trips", TrendingUp],
   ];
 
   return (
@@ -15,10 +25,12 @@ export function OperatorDashboard() {
       <div className="dash-welcome">
         <div>
           <Badge tone="green">Verified operator</Badge>
-          <h1>Good morning, BlueLine.</h1>
+          <h1>Operator Dashboard</h1>
           <p>Here’s what’s happening across your fleet today.</p>
         </div>
-        <Button icon={<Download size={17} />}>Generate report</Button>
+        <Button icon={<Download size={17} />} onClick={() => window.print()}>
+          Generate report
+        </Button>
       </div>
       <div className="stats">
         {stats.map(([label, value, trend, Icon]) => (
@@ -39,24 +51,24 @@ export function OperatorDashboard() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h3>Seat occupancy</h3>
+              <h3>Fleet summary</h3>
               <p>Live distribution</p>
             </div>
           </div>
           <div className="donut">
             <div>
-              <strong>78%</strong>
-              <span>occupied</span>
+              <strong>{dash?.totalBuses ?? 0}</strong>
+              <span>buses</span>
             </div>
           </div>
           <div className="legend-list">
             <span>
               <i className="blue" />
-              Active <b>624</b>
+              Routes <b>{dash?.totalRoutes ?? 0}</b>
             </span>
             <span>
               <i className="pale" />
-              Remaining <b>176</b>
+              Schedules <b>{dash?.totalSchedules ?? 0}</b>
             </span>
           </div>
         </section>
@@ -65,7 +77,7 @@ export function OperatorDashboard() {
         <div className="panel-head">
           <div>
             <h3>Recent bookings</h3>
-            <p>Latest updates requiring your attention</p>
+            <p>Latest updates for your fleet</p>
           </div>
           <Button variant="ghost">
             View all <ArrowRight size={16} />
@@ -73,11 +85,13 @@ export function OperatorDashboard() {
         </div>
         <DataTable
           columns={["Booking ID", "Traveller", "Route", "Date", "Status"]}
-          rows={[
-            ["BG-826401", "Maya Kapoor", "Bengaluru → Chennai", "28 Jun", "Confirmed"],
-            ["BG-826389", "Rohan Das", "Chennai → Kochi", "28 Jun", "Confirmed"],
-            ["BG-826372", "Sara Ali", "Mumbai → Pune", "29 Jun", "Pending"],
-          ]}
+          rows={recentBookings.map((b) => [
+            b.bookingCode,
+            b.travellerName,
+            b.route,
+            b.journeyDate,
+            b.status,
+          ])}
         />
       </section>
     </>

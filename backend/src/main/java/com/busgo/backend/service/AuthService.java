@@ -84,6 +84,23 @@ public class AuthService {
         return new AuthResponse(token, toUserResponse(user));
     }
 
+    @Transactional
+    public AuthResponse registerAdmin(RegisterAdminRequest req) {
+        if (userRepository.existsByEmailIgnoreCase(req.email())) {
+            throw new ConflictException("Email is already registered");
+        }
+        User user = new User();
+        user.setFullName(req.fullName());
+        user.setEmail(req.email().trim().toLowerCase());
+        user.setMobile(req.mobile());
+        user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setRole(Role.ADMIN);
+        user = userRepository.save(user);
+
+        String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        return new AuthResponse(token, toUserResponse(user));
+    }
+
     public AuthResponse login(LoginRequest req) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(req.email().trim().toLowerCase(), req.password())

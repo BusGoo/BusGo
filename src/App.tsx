@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { UserResponse } from "./api/busgoApi";
 import type { Role, Page } from "./data";
 import { TravellerApp } from "./roles/TravellerApp";
 import { OperatorApp } from "./roles/OperatorApp";
@@ -14,15 +15,29 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const selectRole = (nextRole: Role) => {
+  const selectRole = (nextRole: Role, nextPage: Page = "login") => {
     setRole(nextRole);
-    setPage("login");
+    setPage(nextPage);
     setShowRoleChooser(false);
   };
 
   const exitToTraveller = () => {
     setRole("traveller");
     setPage("home");
+  };
+
+  const routeByUserRole = (userRole: UserResponse["role"]) => {
+    if (userRole === "ADMIN") {
+      setRole("admin");
+      navigate("dashboard");
+    } else if (userRole === "OPERATOR") {
+      setRole("operator");
+      navigate("dashboard");
+    } else {
+      setRole("traveller");
+      navigate("profile");
+    }
+    setShowRoleChooser(false);
   };
 
   if (role === "operator") {
@@ -32,6 +47,7 @@ export default function App() {
         setPage={setPage}
         navigate={navigate}
         exitToTraveller={exitToTraveller}
+        onLoginSuccess={routeByUserRole}
       />
     );
   }
@@ -43,6 +59,7 @@ export default function App() {
         setPage={setPage}
         navigate={navigate}
         exitToTraveller={exitToTraveller}
+        onLoginSuccess={routeByUserRole}
       />
     );
   }
@@ -55,6 +72,7 @@ export default function App() {
       openRoleChooser={() => setShowRoleChooser(true)}
       closeRoleChooser={() => setShowRoleChooser(false)}
       selectRole={selectRole}
+      onLoginSuccess={routeByUserRole}
     />
   );
 }

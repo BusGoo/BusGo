@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, ShieldCheck } from "lucide-react";
+import { busgoApi } from "../../api/busgoApi";
 import { Badge, Button, Field, InfoRows, Logo } from "../shared";
 
 export function OperatorSignup({
@@ -10,6 +11,36 @@ export function OperatorSignup({
   exit: () => void;
 }) {
   const [submitted, setSubmitted] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [licenseNumber, setLicenseNumber] = useState("");
+  const [address, setAddress] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await busgoApi.registerOperator({
+        fullName,
+        companyName,
+        email,
+        mobile,
+        licenseNumber,
+        address,
+        password,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Registration failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (submitted) {
     return (
@@ -32,8 +63,8 @@ export function OperatorSignup({
           </p>
           <InfoRows
             rows={[
-              ["Company", "BlueLine Express"],
-              ["Application ID", "OP-2025-1842"],
+              ["Company", companyName],
+              ["Owner", fullName],
               ["Status", "Pending verification"],
             ]}
           />
@@ -74,23 +105,22 @@ export function OperatorSignup({
           <span className="eyebrow">Operator registration</span>
           <h2>Register as an operator</h2>
           <p>Your application will be reviewed by an Admin.</p>
+          {error && <p style={{ color: "#dc2626", fontSize: 14, margin: 0 }}>{error}</p>}
           <div className="auth-fields">
-            <Field label="Owner name" placeholder="Full legal name" />
-            <Field label="Company / travels name" placeholder="Registered company name" />
-            <Field label="Email address" placeholder="operator@company.com" type="email" />
-            <Field label="Mobile number" placeholder="+91 98765 43210" />
-            <Field label="Business / permit details" placeholder="Permit or registration reference" />
-            <Field label="Password" placeholder="Enter password" type="password" />
-            <Field label="Confirm password" placeholder="Re-enter password" type="password" />
+            <Field label="Owner name" placeholder="Full legal name" value={fullName} onChange={setFullName} />
+            <Field label="Company / travels name" placeholder="Registered company name" value={companyName} onChange={setCompanyName} />
+            <Field label="Email address" placeholder="operator@company.com" type="email" value={email} onChange={setEmail} />
+            <Field label="Mobile number" placeholder="+91 98765 43210" value={mobile} onChange={setMobile} />
+            <Field label="License number" placeholder="KA-OP-2026-002" value={licenseNumber} onChange={setLicenseNumber} />
+            <Field label="City / Address" placeholder="Bengaluru, Karnataka" value={address} onChange={setAddress} />
+            <Field label="Password" placeholder="At least 6 characters" type="password" value={password} onChange={setPassword} />
           </div>
           <div className="account-message">
             <ShieldCheck />
-            <span>
-              Only verified and active operators can log in. Pending, suspended or deactivated accounts are restricted.
-            </span>
+            <span>Your account starts in Pending status until verified by an Admin.</span>
           </div>
-          <Button className="full" onClick={() => setSubmitted(true)}>
-            Register as operator <ArrowRight size={17} />
+          <Button className="full" onClick={handleSubmit} disabled={loading}>
+            {loading ? "Submitting..." : "Submit application"} <ArrowRight size={17} />
           </Button>
           <p className="auth-switch">
             Already registered? <button onClick={switchToLogin}>Log in</button>

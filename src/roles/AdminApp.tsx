@@ -1,3 +1,4 @@
+import type { UserResponse } from "../api/busgoApi";
 import type { Page } from "../data";
 import { AdminLogin, AdminSignup, AdminWorkspace } from "../components/admin";
 
@@ -6,6 +7,7 @@ interface AdminAppProps {
   setPage: (nextPage: Page) => void;
   navigate: (nextPage: Page) => void;
   exitToTraveller: () => void;
+  onLoginSuccess: (userRole: UserResponse["role"]) => void;
 }
 
 export function AdminApp({
@@ -13,11 +15,12 @@ export function AdminApp({
   setPage,
   navigate,
   exitToTraveller,
+  onLoginSuccess,
 }: AdminAppProps) {
   if (page === "login") {
     return (
       <AdminLogin
-        enter={() => setPage("dashboard")}
+        enter={onLoginSuccess}
         switchToSignup={() => setPage("register")}
         exit={exitToTraveller}
       />

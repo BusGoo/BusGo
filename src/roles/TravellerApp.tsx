@@ -1,3 +1,4 @@
+import type { UserResponse } from "../api/busgoApi";
 import type { Page, Role } from "../data";
 import {
   BookingDetail,
@@ -20,10 +21,16 @@ interface TravellerAppProps {
   showRoleChooser: boolean;
   openRoleChooser: () => void;
   closeRoleChooser: () => void;
-  selectRole: (nextRole: Role) => void;
+  selectRole: (nextRole: Role, nextPage?: Page) => void;
+  onLoginSuccess: (userRole: UserResponse["role"]) => void;
 }
 
-function renderTravellerPage(page: Page, navigate: (nextPage: Page) => void) {
+function renderTravellerPage(
+  page: Page,
+  navigate: (nextPage: Page) => void,
+  onLoginSuccess: (userRole: UserResponse["role"]) => void,
+  selectRole: (nextRole: Role, nextPage?: Page) => void
+) {
   switch (page) {
     case "home":
       return <Home navigate={navigate} />;
@@ -40,9 +47,9 @@ function renderTravellerPage(page: Page, navigate: (nextPage: Page) => void) {
     case "booking-detail":
       return <BookingDetail navigate={navigate} />;
     case "login":
-      return <TravellerLogin navigate={navigate} />;
+      return <TravellerLogin navigate={navigate} onLoginSuccess={onLoginSuccess} />;
     case "register":
-      return <TravellerSignup navigate={navigate} />;
+      return <TravellerSignup navigate={navigate} selectRole={selectRole} />;
     default:
       return <Profile />;
   }
@@ -52,9 +59,9 @@ export function TravellerApp({
   page,
   navigate,
   showRoleChooser,
-  openRoleChooser,
   closeRoleChooser,
   selectRole,
+  onLoginSuccess,
 }: TravellerAppProps) {
   const isAuthPage = page === "login" || page === "register";
 
@@ -64,11 +71,10 @@ export function TravellerApp({
         <TravellerHeader
           page={page}
           navigate={navigate}
-          openRole={openRoleChooser}
         />
       )}
 
-      {renderTravellerPage(page, navigate)}
+      {renderTravellerPage(page, navigate, onLoginSuccess, selectRole)}
 
       {showRoleChooser && (
         <RoleChooser close={closeRoleChooser} choose={selectRole} />

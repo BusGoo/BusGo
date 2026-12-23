@@ -8,6 +8,7 @@ export function Button({
   icon,
   disabled = false,
   className = "",
+  type = "button",
 }: {
   children: ReactNode;
   onClick?: () => void;
@@ -15,9 +16,11 @@ export function Button({
   icon?: ReactNode;
   disabled?: boolean;
   className?: string;
+  type?: "button" | "submit" | "reset";
 }) {
   return (
     <button
+      type={type}
       className={`btn btn-${variant} ${className}`}
       onClick={onClick}
       disabled={disabled}
@@ -49,19 +52,30 @@ export function Field({
   type = "text",
   icon,
   value,
+  onChange,
 }: {
   label?: string;
   placeholder: string;
   type?: string;
   icon?: ReactNode;
   value?: string;
+  onChange?: (value: string) => void;
 }) {
   return (
     <label className="field">
       {label && <span>{label}</span>}
       <span className="input-wrap">
         {icon}
-        <input type={type} placeholder={placeholder} defaultValue={value} />
+        {onChange ? (
+          <input
+            type={type}
+            placeholder={placeholder}
+            value={value ?? ""}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        ) : (
+          <input type={type} placeholder={placeholder} defaultValue={value} />
+        )}
       </span>
     </label>
   );
@@ -71,20 +85,30 @@ export function SelectField({
   label,
   value,
   options,
+  onChange,
 }: {
   label?: string;
   value: string;
   options?: string[];
+  onChange?: (value: string) => void;
 }) {
   return (
     <label className="field">
       {label && <span>{label}</span>}
       <span className="input-wrap">
-        <select defaultValue={value}>
-          {(options || [value]).map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
+        {onChange ? (
+          <select value={value} onChange={(e) => onChange(e.target.value)}>
+            {(options || [value]).map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        ) : (
+          <select defaultValue={value}>
+            {(options || [value]).map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        )}
         <ChevronDown size={16} />
       </span>
     </label>

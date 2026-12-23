@@ -29,6 +29,12 @@ public class AuthController {
         return authService.registerOperator(req);
     }
 
+    @PostMapping("/register/admin")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse registerAdmin(@Valid @RequestBody RegisterAdminRequest req) {
+        return authService.registerAdmin(req);
+    }
+
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest req) {
         return authService.login(req);

@@ -1,3 +1,4 @@
+import type { UserResponse } from "../api/busgoApi";
 import type { Page } from "../data";
 import { OperatorLogin, OperatorSignup, OperatorWorkspace } from "../components/operator";
 
@@ -6,6 +7,7 @@ interface OperatorAppProps {
   setPage: (nextPage: Page) => void;
   navigate: (nextPage: Page) => void;
   exitToTraveller: () => void;
+  onLoginSuccess: (userRole: UserResponse["role"]) => void;
 }
 
 export function OperatorApp({
@@ -13,11 +15,12 @@ export function OperatorApp({
   setPage,
   navigate,
   exitToTraveller,
+  onLoginSuccess,
 }: OperatorAppProps) {
   if (page === "login") {
     return (
       <OperatorLogin
-        enter={() => setPage("dashboard")}
+        enter={onLoginSuccess}
         switchToSignup={() => setPage("register")}
         exit={exitToTraveller}
       />

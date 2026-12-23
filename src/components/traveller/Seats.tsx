@@ -1,14 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { busgoApi, type SeatMapResponse } from "../../api/busgoApi";
+import { useBusGo } from "../../context/BusGoContext";
 import type { Page } from "../../data";
 import { Badge, Button, SeatMap } from "../shared";
 
 type Navigate = (page: Page) => void;
 
 export function Seats({ navigate }: { navigate: Navigate }) {
-  const [selected, setSelected] = useState(["A3", "A4"]);
+  const { selectedTrip, searchQuery, selectedSeats, setSelectedSeats } = useBusGo();
+  const [seatMap, setSeatMap] = useState<SeatMapResponse | null>(null);
+
+  useEffect(() => {
+    if (!selectedTrip) return;
+    busgoApi
+      .getSeatMap(selectedTrip.scheduleId, searchQuery.date)
+      .then(setSeatMap)
+      .catch(() => setSeatMap(null));
+  }, [selectedTrip, searchQuery.date]);
+
   const toggle = (seat: string) =>
-    setSelected((seats) => (seats.includes(seat) ? seats.filter((item) => item !== seat) : [...seats, seat]));
+    setSelectedSeats(
+      selectedSeats.includes(seat)
+        ? selectedSeats.filter((item) => item !== seat)
+        : [...selectedSeats, seat]
+    );
+
+  const fare = selectedTrip ? Number(selectedTrip.fare) : 980;
+  const totalSeats = seatMap?.totalSeats ?? selectedTrip?.totalSeats ?? 24;
+  const bookedSeats = seatMap?.bookedSeats ?? [];
+  const blockedSeats = seatMap?.blockedSeats ?? [];
+  const availableCount = Math.max(0, totalSeats - bookedSeats.length - blockedSeats.length);
 
   return (
     <div className="page-shell narrow">
@@ -17,11 +39,17 @@ export function Seats({ navigate }: { navigate: Navigate }) {
       </button>
       <div className="content-head">
         <div>
-          <span className="eyebrow">BlueLine Express · BG 201</span>
+          <span className="eyebrow">
+            {selectedTrip ? `${selectedTrip.operatorName} · ${selectedTrip.busNumber}` : "Select a trip"}
+          </span>
           <h1>Choose your seats</h1>
-          <p>Bengaluru → Chennai · Sat, 28 Jun · 07:30</p>
+          <p>
+            {selectedTrip
+              ? `${selectedTrip.source} → ${selectedTrip.destination} · ${searchQuery.date} · ${selectedTrip.departureTime}`
+              : "Please go back and select a bus"}
+          </p>
         </div>
-        <Badge tone="green">18 seats available</Badge>
+        <Badge tone="green">{availableCount} seats available</Badge>
       </div>
       <div className="seat-layout">
         <div className="seat-panel">
@@ -43,35 +71,41 @@ export function Seats({ navigate }: { navigate: Navigate }) {
               Blocked
             </span>
           </div>
-          <SeatMap selected={selected} onToggle={toggle} />
+          <SeatMap
+            selected={selectedSeats}
+            onToggle={toggle}
+            totalSeats={totalSeats}
+            bookedSeats={bookedSeats}
+            blockedSeats={blockedSeats}
+          />
         </div>
         <aside className="summary-card">
           <h3>Your journey</h3>
           <div className="journey-line">
-            <b>07:30</b>
+            <b>{selectedTrip?.departureTime || "07:30"}</b>
             <i />
-            <b>13:15</b>
+            <b>{selectedTrip?.arrivalTime || "13:15"}</b>
           </div>
           <div className="between">
-            <span>Bengaluru</span>
-            <span>Chennai</span>
+            <span>{selectedTrip?.source || searchQuery.source}</span>
+            <span>{selectedTrip?.destination || searchQuery.destination}</span>
           </div>
           <hr />
           <dl>
             <div>
               <dt>Selected seats</dt>
-              <dd>{selected.join(", ") || "None"}</dd>
+              <dd>{selectedSeats.join(", ") || "None"}</dd>
             </div>
             <div>
               <dt>Fare per seat</dt>
-              <dd>₹980</dd>
+              <dd>₹{fare.toLocaleString()}</dd>
             </div>
             <div className="total">
               <dt>Total fare</dt>
-              <dd>₹{(selected.length * 980).toLocaleString()}</dd>
+              <dd>₹{(selectedSeats.length * fare).toLocaleString()}</dd>
             </div>
           </dl>
-          <Button onClick={() => navigate("passengers")} disabled={!selected.length}>
+          <Button onClick={() => navigate("passengers")} disabled={!selectedSeats.length || !selectedTrip}>
             Continue <ArrowRight size={17} />
           </Button>
           <small>Booked and blocked seats cannot be selected.</small>

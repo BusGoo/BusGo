@@ -25,6 +25,13 @@ public class AuthDtos {
             String address
     ) {}
 
+    public record RegisterAdminRequest(
+            @NotBlank String fullName,
+            @NotBlank @Email String email,
+            String mobile,
+            @NotBlank @Size(min = 6) String password
+    ) {}
+
     public record LoginRequest(
             @NotBlank @Email String email,
             @NotBlank String password

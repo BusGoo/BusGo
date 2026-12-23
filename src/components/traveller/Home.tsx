@@ -1,6 +1,7 @@
 import { ArrowRight, Bus, Clock3, ShieldCheck, Star, Ticket } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import heroImage from "../../assets/busgo-hero.png";
+import { useBusGo } from "../../context/BusGoContext";
 import type { Page } from "../../data";
 import { Badge, Button, Logo } from "../shared";
 import { SearchBar } from "./SearchBar";
@@ -8,6 +9,7 @@ import { SearchBar } from "./SearchBar";
 type Navigate = (page: Page) => void;
 
 export function Home({ navigate }: { navigate: Navigate }) {
+  const { searchQuery, setSearchQuery } = useBusGo();
   const benefits: [LucideIcon, string, string][] = [
     [ShieldCheck, "Verified operators", "Every partner is reviewed for a safer journey."],
     [Ticket, "Easy online booking", "A clear, quick booking flow with no surprises."],
@@ -45,18 +47,32 @@ export function Home({ navigate }: { navigate: Navigate }) {
             <span className="eyebrow">Popular this week</span>
             <h2>Routes people love</h2>
           </div>
-          <Button variant="ghost">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setSearchQuery({ ...searchQuery, source: "", destination: "" });
+              navigate("search");
+            }}
+          >
             Explore all routes <ArrowRight size={17} />
           </Button>
         </div>
 
         <div className="route-grid">
           {[
-            ["Bengaluru", "Chennai", "5h 30m", "from ₹649"],
-            ["Hyderabad", "Bengaluru", "8h 15m", "from ₹799"],
-            ["Mumbai", "Pune", "3h 20m", "from ₹449"],
+            ["Bengaluru", "Chennai", "5h 45m", "from ₹980"],
+            ["Bengaluru", "Hyderabad", "9h 30m", "from ₹1,250"],
+            ["Hyderabad", "Bengaluru", "8h 00m", "from ₹1,100"],
           ].map(([from, to, time, price], i) => (
-            <article className="route-card" key={from}>
+            <article
+              className="route-card"
+              key={`${from}-${to}`}
+              style={{ cursor: "pointer" }}
+              onClick={() => {
+                setSearchQuery({ ...searchQuery, source: from, destination: to });
+                navigate("search");
+              }}
+            >
               <div className={`route-art route-${i}`}>
                 <Bus />
               </div>

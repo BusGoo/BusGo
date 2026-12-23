@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { Filter, Search } from "lucide-react";
+import { busgoApi } from "../../api/busgoApi";
+import { useBusGo } from "../../context/BusGoContext";
 import { adminNav } from "../../data";
 import { Button, DataTable, SelectField, WorkspaceShell, type WorkspacePanelConfig } from "../shared";
 import { AdminDashboard } from "./AdminDashboard";
@@ -9,82 +12,89 @@ const adminPanelConfigs: Record<string, WorkspacePanelConfig> = {
     eyebrow: "Accounts",
     title: "Traveller accounts",
     desc: "Search, review and manage traveller access.",
-    columns: ["Traveller", "Email", "Mobile", "Registered", "Status"],
-    rows: [
-      ["Maya Kapoor", "maya@example.com", "+91 98765 43210", "12 Mar 2024", "Active"],
-      ["Rohan Das", "rohan@example.com", "+91 97410 22118", "08 Apr 2024", "Active"],
-      ["Sara Ali", "sara@example.com", "+91 99162 90881", "21 May 2024", "Deactivated"],
-    ],
+    columns: ["Traveller", "Email", "Mobile", "Role", "Status"],
+    rows: [],
   },
   operators: {
     eyebrow: "Partners",
     title: "Bus operator management",
     desc: "Review applications and manage operator verification.",
-    columns: ["Company", "Owner", "Email", "Registered", "Verification"],
-    rows: [
-      ["BlueLine Express", "Arun Mehta", "arun@blueline.in", "14 Feb 2024", "Verified"],
-      ["Skyway Coaches", "N. Ramesh", "hello@skyway.in", "24 Jun 2025", "Pending"],
-      ["WestRide", "Tanya Shah", "ops@westride.in", "10 Jan 2024", "Suspended"],
-    ],
+    columns: ["Company", "Owner", "Email", "License", "Verification"],
+    rows: [],
   },
   buses: {
     eyebrow: "Monitoring",
     title: "Registered buses",
     desc: "Read-only overview of vehicles across all operators.",
-    columns: ["Bus number", "Type", "Capacity", "Operator", "Amenities"],
-    rows: [
-      ["KA 01 AB 2210", "AC Sleeper", "36 seats", "BlueLine Express", "AC · Wi-Fi"],
-      ["MH 12 KL 4432", "Volvo Multi-Axle", "42 seats", "WestRide", "AC · Charging"],
-      ["TS 09 MN 2201", "AC Seater", "44 seats", "CityLink", "AC · Wi-Fi"],
-    ],
+    columns: ["Bus number", "Type", "Capacity", "Amenities", "Status"],
+    rows: [],
   },
   routes: {
     eyebrow: "Monitoring",
     title: "Routes & schedules",
     desc: "Read-only network, timetable and fare monitoring.",
-    columns: ["Route", "Bus", "Operator", "Departure", "Operating days", "Fare"],
-    rows: [
-      ["Bengaluru → Chennai", "KA 01 AB 2210", "BlueLine Express", "07:30", "Daily", "₹980"],
-      ["Mumbai → Pune", "MH 12 KL 4432", "WestRide", "08:15", "Daily", "₹550"],
-      ["Hyderabad → Bengaluru", "TS 09 MN 2201", "CityLink", "21:00", "Mon · Wed · Fri", "₹1,250"],
-    ],
+    columns: ["Route", "Bus", "Departure", "Arrival", "Operating days", "Fare"],
+    rows: [],
   },
   bookings: {
     eyebrow: "Monitoring",
     title: "All bookings",
     desc: "Search and monitor reservations across the platform.",
     columns: ["Booking ID", "Traveller", "Operator", "Route", "Journey", "Fare", "Status"],
-    rows: [
-      ["BG-826401", "Maya Kapoor", "BlueLine", "BLR → MAA", "28 Jun", "₹1,960", "Confirmed"],
-      ["BG-826389", "Rohan Das", "CityLink", "HYD → BLR", "28 Jun", "₹1,250", "Confirmed"],
-      ["BG-826372", "Sara Ali", "WestRide", "BOM → PNQ", "29 Jun", "₹550", "Pending"],
-    ],
+    rows: [],
   },
   issues: {
     eyebrow: "Exceptions",
     title: "Booking issues",
     desc: "Resolve exceptional system-level booking problems.",
-    columns: ["Booking ID", "Traveller", "Issue type", "Description", "Status"],
-    rows: [
-      ["BG-824118", "A. Singh", "Duplicate booking", "Same seat reserved twice", "Open"],
-      ["BG-821972", "J. Mathew", "Technical error", "Confirmation not generated", "In progress"],
-      ["BG-819410", "P. Shah", "Inventory mismatch", "Seat state not synced", "Resolved"],
-    ],
+    columns: ["Complaint ID", "Submitted by", "Booking", "Title", "Status"],
+    rows: [],
   },
   complaints: {
     eyebrow: "Support",
     title: "Complaints management",
     desc: "Review, resolve and close user complaints.",
     columns: ["Complaint ID", "Submitted by", "Role", "Title", "Date", "Status"],
-    rows: [
-      ["CP-2041", "Maya Kapoor", "Traveller", "Boarding point unclear", "24 Jun", "Open"],
-      ["CP-2038", "BlueLine", "Operator", "Schedule mismatch", "23 Jun", "In progress"],
-      ["CP-2022", "Rohan Das", "Traveller", "Bus amenities", "18 Jun", "Resolved"],
-    ],
+    rows: [],
   },
 };
 
 function AdminPageContent({ page }: { page: string }) {
+  const [liveRows, setLiveRows] = useState<string[][]>([]);
+
+  useEffect(() => {
+    setLiveRows([]);
+    if (page === "travellers") {
+      busgoApi.adminTravellers().then((list) =>
+        setLiveRows(list.map((u) => [u.fullName, u.email, u.mobile || "-", u.role, u.status]))
+      ).catch(() => {});
+    } else if (page === "operators") {
+      busgoApi.adminOperators().then((list) =>
+        setLiveRows(list.map((o) => [o.companyName, o.ownerName, o.contactEmail || "-", o.licenseNumber || "-", o.verificationStatus]))
+      ).catch(() => {});
+    } else if (page === "buses") {
+      busgoApi.adminBuses().then((list) =>
+        setLiveRows(list.map((b) => [b.busNumber, b.busType, `${b.capacity} seats`, b.amenities || "-", b.active ? "Active" : "Inactive"]))
+      ).catch(() => {});
+    } else if (page === "routes") {
+      busgoApi.adminSchedules().then((list) =>
+        setLiveRows(list.map((s) => [s.routeLabel, s.busNumber, s.departureTime, s.arrivalTime, s.operatingDays || "Daily", `₹${s.fare}`]))
+      ).catch(() => {});
+    } else if (page === "bookings") {
+      busgoApi.adminBookings().then((list) =>
+        setLiveRows(list.map((b) => [b.bookingCode, b.travellerName, b.operatorName, b.route, b.journeyDate, `₹${b.totalFare}`, b.status]))
+      ).catch(() => {});
+    } else if (page === "issues" || page === "complaints") {
+      busgoApi.allComplaints().then((list) =>
+        setLiveRows(
+          page === "issues"
+            ? list.map((c) => [c.complaintCode, c.submittedByName, c.bookingCode || "-", c.title, c.status])
+            : list.map((c) => [c.complaintCode, c.submittedByName, c.submittedByRole, c.title, c.createdAt.slice(0, 10), c.status])
+        )
+      ).catch(() => {});
+    }
+  }, [page]);
+
   if (page === "dashboard") return <AdminDashboard />;
   if (page === "reports") return <AdminReports />;
 
@@ -110,10 +120,10 @@ function AdminPageContent({ page }: { page: string }) {
         <SelectField value="All statuses" />
       </div>
       <section className="panel">
-        <DataTable columns={config.columns} rows={config.rows} />
+        <DataTable columns={config.columns} rows={liveRows} />
       </section>
       <div className="pagination">
-        <span>Showing 1–3 of 24</span>
+        <span>Showing {liveRows.length} records</span>
         <div>
           <Button variant="secondary">Previous</Button>
           <Button variant="secondary">Next</Button>
@@ -132,15 +142,19 @@ export function AdminWorkspace({
   setPage: (page: string) => void;
   exit: () => void;
 }) {
+  const { user, logout } = useBusGo();
   return (
     <WorkspaceShell
       portalLabel="ADMIN CONSOLE"
       navItems={adminNav}
       page={page}
       setPage={setPage}
-      exit={exit}
+      exit={() => {
+        logout();
+        exit();
+      }}
       userInitials="SA"
-      userName="System Admin"
+      userName={user?.fullName || "System Admin"}
       userRoleLabel="Administrator"
     >
       <AdminPageContent page={page} />

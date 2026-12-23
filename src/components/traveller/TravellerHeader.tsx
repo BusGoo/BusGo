@@ -8,11 +8,9 @@ type Navigate = (page: Page) => void;
 export function TravellerHeader({
   page,
   navigate,
-  openRole,
 }: {
   page: Page;
   navigate: Navigate;
-  openRole: () => void;
 }) {
   const [menu, setMenu] = useState(false);
 
@@ -29,13 +27,9 @@ export function TravellerHeader({
         <button onClick={() => navigate("profile")}>My Profile</button>
       </nav>
       <div className="header-actions">
-        <button className="role-link" onClick={openRole}>
-          Operator / Admin
-        </button>
-        <Button variant="secondary" onClick={() => navigate("login")}>
+        <Button onClick={() => navigate("login")}>
           Log in
         </Button>
-        <Button onClick={() => navigate("register")}>Create account</Button>
       </div>
       <button className="mobile-menu" onClick={() => setMenu(!menu)}>
         <Menu />
