@@ -49,6 +49,7 @@ export function Home({ navigate }: { navigate: Navigate }) {
             Explore all routes <ArrowRight size={17} />
           </Button>
         </div>
+
         <div className="route-grid">
           {[
             ["Bengaluru", "Chennai", "5h 30m", "from ₹649"],
@@ -71,6 +72,7 @@ export function Home({ navigate }: { navigate: Navigate }) {
             </article>
           ))}
         </div>
+        
       </section>
 
       <section className="why">
